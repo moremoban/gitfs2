@@ -71,11 +71,24 @@ def git_clone(require, action_required=True):
             fs.open_fs(local_repo_folder)
             reporter.info(constants.MESSAGE_FOUND_REPO_FMT % local_repo_folder)
             repo = Repo(local_repo_folder)
+            if require.branch and not require.reference:
+                branch = require.branch
+                if (
+                    branch not in repo.heads
+                    and branch not in repo.remotes.origin.refs
+                ):
+                    # A single-branch clone only tracks the initial branch.
+                    refspec = "refs/heads/{0}:refs/remotes/origin/{0}"
+                    repo.git.fetch(
+                        "origin",
+                        refspec.format(branch),
+                        depth=constants.DEFAULT_CLONE_DEPTH,
+                    )
+                    repo.git.remote("set-branches", "--add", "origin", branch)
+                repo.git.checkout(branch)
             repo.git.pull()
             if require.reference:
                 repo.git.checkout(require.reference)
-            elif require.branch:
-                repo.git.checkout(require.branch)
             if require.submodule:
                 reporter.info(constants.MESSAGE_UPDATE_SUBMODULE)
                 repo.git.submodule("update")
