@@ -19,12 +19,11 @@ class GitFSOpener(Opener):
             reference=parse_result.params.get("reference"),
         )
 
+        previous = self.update_registry.get(git_url)
         local_folder = repo.git_clone(
-            require,
-            action_required=GitFSOpener.update_registry.get(git_url, True),
+            require, action_required=previous is None or previous != require
         )
-        if GitFSOpener.update_registry.get(git_url, True):
-            GitFSOpener.update_registry[git_url] = False
+        self.update_registry[git_url] = require
         if parse_result.path:
             local_folder = local_folder + parse_result.path
         osfs = OSFS(root_path=local_folder)
